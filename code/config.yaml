@@ -1,17 +1,18 @@
 # svg_pptx_pipeline 設定ファイル
 # ─────────────────────────────────────────────
 font:
-  default_name: "Meiryo UI"
-  font_file: "C:/Windows/Fonts/meiryo.ttc"
-  font_file_index: 2        # 2 = Meiryo UI Regular, 3 = Meiryo UI Italic
-  bold_file_index: 2        # meiryo.ttcにはUI Boldがないため、bold指定はPPTX側のfont.bold=Trueで表現
-  min_size_pt: 8
+  # auto: WindowsはMeiryo UI、macOSはHiragino Sans、LinuxはNoto Sans CJK。
+  # 固定する場合はfont_fileとfont_file_indexを指定。default_nameもautoなら実フォント名を使う。
+  default_name: "auto"
+  font_file: "auto"
+  font_file_index: 0        # autoの場合は選択したフォントに合わせて自動設定
+  min_size_pt: 8            # 互換名。現行計算はSVG pxの下限であり、出力8ptの保証ではない(ADR-025)
   max_shrink_steps: 20      # フィットのための縮小繰り返し上限
-  shrink_step_pt: 0.5
+  shrink_step_pt: 0.5       # 同じくSVG px単位。既存出力を保つため改名・単位変更は別途検討
 
 text_box:
-  word_wrap: true
-  autofit: shrink_on_overflow   # PPTX側のオートフィットも保険で有効化
+  word_wrap: true           # 互換性のため保持。現行出力は計測済み改行を使いword_wrap=False固定
+  autofit: shrink_on_overflow   # 互換性のため保持。現行出力はauto_size=None固定
   inner_margin_px: 4            # 背景boxとテキストの内側マージン(SVG px単位)
   line_spacing: 1.15
   # 浮遊(非contained)テキストの背景塗り。元SVGのmask(線に穴を開けて文字を
@@ -41,5 +42,5 @@ concat:
   container_area_threshold_px2: 60000
 
 qa:
-  export_dpi: 150
-  overflow_tolerance_px: 2
+  export_dpi: 150           # 予約値。qa_capture.pyには--dpiで指定する
+  overflow_tolerance_px: 2  # 予約値。自動はみ出し判定は未実装

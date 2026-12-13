@@ -28,6 +28,7 @@ import concat_text
 import fit_text
 import mapping as mapping_mod
 import svg_elements
+import validate_svg
 
 CODE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = CODE_DIR.parent
@@ -327,10 +328,20 @@ def place_text_block(slide, block: concat_text.TextBlock, shapes_by_id, cm: Coor
 
 def load_config():
     with open(CODE_DIR / "config.yaml", "r", encoding="utf-8") as f:
-        return yaml.safe_load(f)
+        return fit_text.resolve_font_config(yaml.safe_load(f))
 
 
-def build(no_text_svg: str, text_only_svg: str, session: str, output_dir: Path):
+def build(no_text_svg: str, text_only_svg: str, session: str, output_dir: Path, *, validation_profile: str | None = None):
+    if validation_profile not in (None, "generated"):
+        raise ValueError(f"不明な入力検証プロファイル: {validation_profile}")
+    if validation_profile == "generated":
+        issues = validate_svg.validate_inputs(no_text_svg, text_only_svg)
+        errors = [issue for issue in issues if issue.severity == "error"]
+        if errors:
+            raise ValueError("生成SVGの入力検証に失敗:\n" + "\n".join(
+                f"[{issue.code}] {issue.file} ({issue.element}): {issue.message}" for issue in errors))
+        for issue in issues:
+            print(f"[WARN] [{issue.code}] {issue.file}: {issue.message}", file=sys.stderr)
     config = load_config()
 
     svg_w, svg_h = _read_svg_size(no_text_svg)
@@ -390,11 +401,17 @@ def main():
     parser.add_argument("--no-text", required=True, dest="no_text")
     parser.add_argument("--text-only", required=True, dest="text_only")
     parser.add_argument("--output-dir", default=None)
+    parser.add_argument("--validation-profile", choices=["generated"], default=None,
+                        help="LLM生成SVGの契約を変換前に検証。省略時は従来の変換")
     args = parser.parse_args()
 
     output_dir = Path(args.output_dir) if args.output_dir else PROJECT_ROOT / "output" / args.session
 
-    pptx_path, mapping_path = build(args.no_text, args.text_only, args.session, output_dir)
+    try:
+        pptx_path, mapping_path = build(args.no_text, args.text_only, args.session, output_dir,
+                                        validation_profile=args.validation_profile)
+    except ValueError as exc:
+        parser.exit(1, f"{exc}\n")
     print(f"PPTX: {pptx_path}")
     print(f"Mapping: {mapping_path}")
 

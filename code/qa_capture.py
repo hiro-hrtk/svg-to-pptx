@@ -10,10 +10,15 @@ import argparse
 import sys
 from pathlib import Path
 
-import win32com.client
-
 
 def export_slide_png(pptx_path: str, out_path: str | None = None, dpi: int = 150) -> Path:
+    if sys.platform != "win32":
+        raise RuntimeError(
+            "QA PNGの自動出力にはWindows + PowerPointが必要です。"
+            "この環境では生成PPTXをプレゼンテーションアプリで開いて目視確認してください。"
+        )
+    import win32com.client
+
     pptx_path = Path(pptx_path).resolve()
     if out_path is None:
         out_path = pptx_path.parent / f"{pptx_path.stem}_qa_slide1.png"
@@ -51,7 +56,10 @@ def main():
     parser.add_argument("--dpi", type=int, default=150)
     args = parser.parse_args()
 
-    out_path = export_slide_png(args.pptx_path, args.out, args.dpi)
+    try:
+        out_path = export_slide_png(args.pptx_path, args.out, args.dpi)
+    except RuntimeError as exc:
+        parser.exit(1, f"{exc}\n")
     print(f"QA PNG: {out_path}")
 
 

@@ -75,6 +75,10 @@ def build_text_blocks(texts, mapping, contained_ids, shapes, config):
                     # 単一のfont_sizeしか持てないため、異サイズを混ぜると先頭要素のサイズで
                     # 全行が上書きされ、はみ出しや意図しない拡大が起きるため。
                     and t.font_size == prev.font_size
+                    # TextBlockが単一値で持つ意味・書式を結合で失わない(ADR-024)。
+                    and contained == current["contained"]
+                    and t.font_weight == prev.font_weight
+                    and t.fill == prev.fill
                 ):
                     for line in t.lines:
                         current["paragraphs"].append(line)

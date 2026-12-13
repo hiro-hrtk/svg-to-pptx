@@ -98,6 +98,10 @@ ADR-007参照)。同様に、小さい`<image>`/閉じた塗り`<path>`(アイ�
 フォントサイズが異なる要素(ADR-016)もconcat対象外にする(`TextBlock`は単一のfont_sizeしか
 持てないため、異サイズ混在は必ずどちらかの見た目が崩れる)。
 
+同じ理由から、`contained`・アンカー・ウェイト・色も一致する要素に限定する(ADR-024)。
+同じ図形に割り当てられていても、包含と近傍フォールバックは混ぜない。
+書式の異なる文字は独立した編集単位として残し、先頭文字の属性で上書きしない。
+
 ### 4. 位置決めの大原則:「テキストは常に自分自身の元の座標を信頼する」
 
 これが最大の設計原則であり、開発中に見つかったバグの根本原因は**この原則を破っていたこと**だった。
@@ -124,7 +128,7 @@ anchor='end'    → box_l = anchor_x - content_width
 
 ### 5. フォントサイズは実測メトリクスでフィットさせる
 
-Meiryo UIフォント(`C:/Windows/Fonts/meiryo.ttc`, index=2)をPILで読み込み、実際の文字幅を測定して
+OS別に選択した日本語フォント(Windows: Meiryo UI、macOS: Hiragino Sans、Linux: Noto Sans CJK)をPILで読み込み、実際の文字幅を測定して
 折り返し計算・フォントサイズ自動縮小を行う(`fit_text.py`)。縮小は所属図形の高さに収まるまで比率を
 保ったまま行う。
 
@@ -174,6 +178,18 @@ ShapeElem[] + TextElem[] ──→ build_mapping() ──→ {text_id: shape_id}
 
 ## QAサイクル
 
+新規生成SVGには[SVG_PROMPT.md](SVG_PROMPT.md)の入力契約を適用し、
+`validate_svg.py`と変換時の`--validation-profile generated`で早期検証する(ADR-023)。
+既存SVGの変換仕様とは分離する。巨大画像・文字分割の警告と確定した違反を区別し、
+静的検証だけで画像の意味や視覚品質を保証しない。
+ユーザー提供の推奨プロンプトでは、原画像の情報保持・数値整合性・表/グラフ/パネルの品質、
+SVGのPNGレンダリングと実際の画像確認、画像ごとのSVG/PNG/検証報告までを要求する。
+現行CLIの受理範囲はこの生成品質基準より広い。警告にとどまる項目も生成時は規約に照らして修正・確認する(ADR-026)。
+元画像の記載数値は保持し、レイアウト補正と数値矛盾を別々に記録する。
+
+大きな変更の前後は`uv run python code/regression_test.py --with-unit-tests`で、
+原則別テストと全サンプルの構造比較を実施する。以下の視覚QAとは別の検証である。
+
 1. `build_pptx.py` でPPTXを生成
 2. `qa_capture.py` でPowerPoint COM経由でスライドをPNGエクスポート
 3. PNGを視覚確認し、問題箇所を特定
@@ -205,8 +221,12 @@ ShapeElem[] + TextElem[] ──→ build_mapping() ──→ {text_id: shape_id}
   PPTX側では行box同士がわずかに重なって見えることがある(フォントメトリクス起因で完全には解消できない)。
 - **Bezier曲線・楕円弧**: `<path>` はサンプリングによる折れ線近似のため、極端に長い曲線区間ではわずかに
   角張って見えることがある。
-- **フォント**: Meiryo UI固定。他フォントを使う場合は `config.yaml` の `font.font_file` / `font_file_index` を
-  変更する必要がある。
+- **フォント**: OS別の自動選択、または`config.yaml`の`font.font_file` / `font_file_index`で明示指定する。
+  `font.default_name: auto`ではPPTXにも計測フォント名を設定する。OS・閲覧アプリ間で字幅や表示に差が出る場合がある。
+- **単位と計測の適用範囲**: `min_size_pt` / `shrink_step_pt`は互換名だが現行計算ではSVG px。
+  最終ptは座標スケールに依存する。太字係数1.12の全書体への妥当性は未校正で、8ptの下限を保証しない(ADR-025)。
+- **tspan**: 文字列を行として保持するが、個別の位置・dy・書式は出力に反映しない。
+  生成入力で厳密な行位置が必要なら各行を別textにする。
 - **グラデーション**: 単色近似(stop色の平均)。
 - **opacityの継承は簡易近似**: SVG仕様上`opacity`は本来グループ合成だが、本パイプラインでは祖先`<g>`の
   opacityを子要素にそのまま伝播させる簡易実装にとどまる(ADR-018)。
