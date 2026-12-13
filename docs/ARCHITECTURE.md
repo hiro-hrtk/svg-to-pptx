@@ -5,9 +5,10 @@
 SVGファイルをPowerPointのネイティブオブジェクト(図形・コネクタ・テキストボックス)に変換するパイプライン。
 PNG貼り付けではなく、PPTXで完全に編集可能なスライドを生成することが目標。
 
-実行は `.\code\run.ps1 code\build_pptx.py ...` / `.\code\run.ps1 code\qa_capture.py ...`
-(このマシンではvenvランチャーがアプリケーション制御ポリシーでブロックされるため`uv run`は使わない。
-詳細はCLAUDE.md「実行環境」、ADR-020参照)。
+実行は `uv run python code/build_pptx.py ...`。
+Windowsでvenvランチャーがアプリケーション制御ポリシーによりブロックされる場合のみ
+`code/run.ps1`を使う(ADR-020)。Codex向けの操作規約は`AGENTS.md`、
+変換スキルは`.agents/skills/svg-to-pptx/SKILL.md`に配置する(ADR-021)。
 
 ---
 
@@ -16,11 +17,13 @@ PNG貼り付けではなく、PPTXで完全に編集可能なスライドを生�
 ```
 code/
 ├── svg_elements.py    [パース層]   SVG XML → ShapeElem / TextElem
+├── validate_svg.py    [入力検証]   生成SVGの契約検証・構造化診断
 ├── mapping.py         [マッピング層] TextElem → 所属ShapeElem の対応付け
 ├── concat_text.py     [集約層]     隣接TextElem を TextBlock に結合
 ├── fit_text.py         [計測層]     PIL実測幅でのテキスト折り返し・サイズフィット
 ├── build_pptx.py      [出力層]     全体パイプライン + PPTX生成 + CLI
 ├── qa_capture.py       [QA層]       PowerPoint COM → PNG出力
+├── regression_test.py  [回帰テスト] input/test/全件の変換・構造比較
 ├── run.ps1              [実行ラッパー] venvランチャーblock対策(ADR-020)
 └── config.yaml         [設定]       閾値・フォント・レイアウト定数
 ```
@@ -47,6 +50,15 @@ code/
 - `<text>` は同一要素内の`<tspan>`群を1つの `TextElem.lines`(複数行)にまとめる。**別々の`<text>`要素同士の
   結合は行わない**(それは`concat_text.py`の責務)。
 
+### 入力検証(`validate_svg.py`)
+
+- 一般のSVG仕様検証とは分け、生成規約の静的検証を担当する。CLI単独または`build(..., validation_profile="generated")`から利用。
+- `svg_elements.py`の簡易CSS・スタイル・画像解析を再利用し、独自のスタイル優先順位を作らない。
+- 不可視テキスト・非対応構文・数値・画像・ペアの座標系を診断。エラー時はフォント計測・PPTX生成前に停止する。
+- 全面画像・全textが1文字の分割・グラデーション近似は警告。画像の意味や実描画の見た目は自動判定しない。
+- `Issue(severity, code, file, element, message)`を返す。単独CLIの`--json`で同じ診断を機械可読出力できる。
+- 既定の変換は検証を強制しないため、既存のtranslate等の互換性を保つ(ADR-023)。
+
 ### `mapping.py` — マッピング層
 
 - 入力: `ShapeElem[]` + `TextElem[]` + `svg_size`(キャンバス全体のサイズ)
@@ -66,12 +78,17 @@ code/
 - 出力: `TextBlock[]`(複数TextElemをY昇順に結合したもの)
 - 結合条件: 同一コンテナ かつ 縦近接(`max_gap_ratio`) **かつ** 横近接(同程度のanchor_x)
   **かつ** フォントサイズが完全一致(ADR-016。`TextBlock`は単一font_sizeしか持てないため)
+- contained・anchor・font_weight・fillも一致させる。意味や書式が異なる文字を結合しない(ADR-024)。
 - 大面積コンテナ(`container_area_threshold_px2`)・閉じた塗り`path`コンテナ(ADR-014)はconcat対象外
 - マッピング先が無い(`shape_id is None`)テキストは、他のテキストと結合されず必ず単独のブロックになる
 
 ### `fit_text.py` — 計測層
 
-- PIL (`Pillow`) でMeiryo UIフォントを直接読み込み、`font.getlength()`で実際の描画幅を測定
+- `resolve_font_config()`でOS別に日本語フォントを選択し、PPTX用フォント名も揃える。
+  WindowsはMeiryo UI、macOSはHiragino Sans、LinuxはNoto Sans CJKを候補とする。
+  明示指定も可能。設定エラーは変換前に検出する(ADR-021)。
+- PIL (`Pillow`) で選択フォントを直接読み込み、`font.getlength()`で実際の描画幅を測定。
+  キャッシュはフォントファイル・コレクションindex・サイズの組み合わせごとに保持する。
 - 太字テキストは `_BOLD_WIDTH_FACTOR`(1.12)を掛けて幅を安全側に見積もる(疑似ボールド対策)
 - 折り返し幅はコンテナ(`content_width_px`)を基準にトークン単位(英数字は単語単位、CJKは1文字単位)で
   計算する(ADR-013)。単独のトークンが幅を超える場合でもトークン内では分割しない。
@@ -112,9 +129,24 @@ code/
 
 - PowerPoint COMオブジェクト経由でスライドをPNG出力(150 DPI)
 - Windows専用(COM依存)。`PageSetup.SlideWidth/Height`はポイント単位なので `/72*dpi` でpx換算する
+- COMは出力実行時に読み込み、macOS / Linuxでは実行条件を説明して終了する。
+  `--help`は全OSで利用できる。PNG未出力の構造検証は視覚QAとは区別する。
 - 生成PPTXの視覚確認に使用。CIには組み込まず手動QAとして運用
 - 既存のPowerPointインスタンスに接続できた場合(`GetActiveObject`)は`Quit()`せず、自分で新規起動した
   場合のみ`Quit()`する(ユーザーの他のプレゼンテーションを巻き添えで閉じないため)
+
+### `regression_test.py` — 自動回帰テスト
+
+- `input/test/`の単一SVG・ペアSVGを列挙し、既存の変換CLIを子プロセスで実行する。
+- 変換警告・エラーと入力/JSON/PPTX間の文字欠落を検出する。
+- PPTXの`ppt/`内のXML・リレーションシップと画像ハッシュ、およびマッピングJSONを比較する。
+  保存時刻を含むZIPメタデータ・`docProps/`は比較対象外。
+- `tests/baselines/<font-profile>/`を比較基準とする。フォントファイルのハッシュとindexで環境を分ける。
+- `output/regression/`にPPTX・ログ・実データ・差分・全ケースのレポートを残す。
+  基準未登録を含め、失敗があれば終了コード1。基準更新は明示的な`--update-baselines`のみ。
+- `--with-unit-tests`で`tests/`の原則別・入力検証・ランナーテストも実行し、ログと成否をレポートに残す。
+- `tests/test_regression_runner.py`は実際に出力を改変し、失敗の検出と基準保護を検証する。
+- PNGや視覚QAの代替とはしない(ADR-022)。
 
 ### `run.ps1` — 実行ラッパー
 

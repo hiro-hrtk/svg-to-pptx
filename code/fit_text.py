@@ -4,8 +4,11 @@
 """
 from __future__ import annotations
 
+import os
 import re
+import sys
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from PIL import ImageFont
 
@@ -16,13 +19,50 @@ _TOKEN_RE = re.compile(r"[A-Za-z0-9_+\-./]+|\s+|.")
 _font_cache: dict = {}
 
 
+def resolve_font_config(config: dict) -> dict:
+    """計測用フォントをOSごとに選択し、PPTX用のフォント名も揃える。"""
+    config = {**config, "font": dict(config.get("font", {}))}
+    fcfg = config["font"]
+    font_file = fcfg.get("font_file", "auto")
+    index = fcfg.get("font_file_index", 0)
+    if font_file == "auto":
+        if sys.platform == "win32":
+            candidates = [(Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts/meiryo.ttc", 2)]
+        elif sys.platform == "darwin":
+            candidates = [
+                (Path("/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc"), 0),
+                (Path("/Library/Fonts/Arial Unicode.ttf"), 0),
+            ]
+        else:
+            candidates = [
+                (Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"), 0),
+                (Path("/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc"), 0),
+            ]
+        for candidate, candidate_index in candidates:
+            if candidate.is_file():
+                font_file, index = str(candidate), candidate_index
+                break
+        else:
+            raise FileNotFoundError(
+                "日本語フォントが見つかりません。code/config.yaml の "
+                "font.font_file / font_file_index を指定してください。"
+            )
+    # 変換開始前に検証し、文字だけが欠けたPPTXの出力を防ぐ。
+    font = ImageFont.truetype(str(font_file), size=16, index=index)
+    fcfg["font_file"] = str(font_file)
+    fcfg["font_file_index"] = index
+    if fcfg.get("default_name", "auto") == "auto":
+        fcfg["default_name"] = font.getname()[0]
+    return config
+
+
 def _load_font(size_px: int, config: dict):
-    key = size_px
+    fcfg = config.get("font", {})
+    font_file = fcfg["font_file"]
+    index = fcfg.get("font_file_index", 0)
+    key = (font_file, index, size_px)
     if key in _font_cache:
         return _font_cache[key]
-    fcfg = config.get("font", {})
-    font_file = fcfg.get("font_file", "C:/Windows/Fonts/meiryo.ttc")
-    index = fcfg.get("font_file_index", 2)
     font = ImageFont.truetype(font_file, size=max(size_px, 1), index=index)
     _font_cache[key] = font
     return font
@@ -37,8 +77,8 @@ def _is_bold_weight(weight) -> bool:
     return False
 
 
-# meiryo.ttcにはUI Bold書体が無く、PPTX側はfont.bold=Trueによる疑似ボールドで
-# 表現する(config.yaml参照)。疑似ボールドは実測(Regular)幅より広くレンダリング
+# 計測はRegularを使い、PPTX側はfont.bold=Trueで太字を指定する。
+# 太字は実測(Regular)幅より広くレンダリング
 # されるため、折り返し判定を安全側に倒す補正係数を掛ける。
 _BOLD_WIDTH_FACTOR = 1.12
 

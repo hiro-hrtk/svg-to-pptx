@@ -3,6 +3,18 @@
 ## [Unreleased]
 
 ### Added
+- `code/validate_svg.py`: LLM生成SVGの入力契約を検証するCLIとJSON診断を追加。
+  `build_pptx.py --validation-profile generated`で不可視文字・非対応要素等をPPTX生成前に拒否する(ADR-023)。
+  全面画像・文字分割は確認用の警告として扱い、既存入力の既定変換は維持。
+- `docs/SVG_PROMPT.md`と`docs/UPSTREAM_DESIGN.md`に生成規約、資料の出典・採否・限界を記録。
+- `tests/test_text_semantics.py` / `tests/test_svg_validation.py`で原則別の座標・結合・書式・折り返し・
+  入力検証を確認。`input/test/text-attributes.svg`と構造基準を追加。
+- `regression_test.py --with-unit-tests`で原則別・入力検証のテストと全サンプル比較を一括実行。
+- `code/regression_test.py`: `input/test/`の全SVGを自動検出して変換し、フォント別の基準とPPTX内部構造・
+  マッピングを比較する回帰テストを追加。警告・文字欠落・基準差分を失敗とし、レポート・差分・生成PPTXを残す。
+- `tests/baselines/`に既存サンプルのHiragino Sans用の構造基準を追加。
+  `tests/test_regression_runner.py`で図形移動・文字削除・警告・基準欠落の検出と基準保護を検証。
+- Codex向けの`AGENTS.md`、`.agents/skills/svg-to-pptx/SKILL.md`、セットアップ・変換手順の`README.md`を追加(ADR-021)。
 - `code/svg_elements.py`: `<style>`内の単純なCSSクラスセレクタ(`.name{font-size:..;fill:..;}`等)の解決に対応
   (`get_prop`の優先順位: inline style > CSSクラス > 直接属性 > default)。
 - `code/svg_elements.py`: SVG標準の`marker-end="url(#id)"`(`<defs><marker>`)に対応。線・pathの終点に
@@ -19,6 +31,11 @@
 - `code/run.ps1`: 実行ラッパー(ADR-020、下記Fixed参照)。
 
 ### Fixed
+- `concat_text.py`: 包含と近傍フォールバック、ウェイト・色が異なる文字を結合し、先頭の属性で
+  上書きしていた問題を修正。異なる属性は独立したTextBlockとして保持する(ADR-024)。
+- macOSでWindows専用の`pywin32`依存とMeiryoの固定パスによりセットアップ・文字配置に失敗する問題を修正。
+  `pywin32`はWindows条件付きにし、フォントはOSごとに選択・変換前に検証する。
+- フォント計測キャッシュのキーにファイルとindexを追加し、異なるフォント設定間で計測値が混ざる問題を修正。
 - 小さい`<image>`(アイコン画像)がマッピングのコンテナ候補になり、直下のラベルが画像の狭い幅に
   引きずられて単語途中で折り返される問題(ADR-012、`mapping.image_container_min_px`を追加)。
 - テキスト折り返しが1文字単位だったため、英単語混じりのラベル(例:「DuckDB + VSS」)が
@@ -43,7 +60,10 @@
   インタプリタを直接呼び出す方式に切り替えて対処(ADR-020)。
 
 ### Changed
-- なし
+- フォント設定の互換名の実際の単位、未使用の設定項目をコメントとADR-025で明記。数値・計算方法は変更しない。
+- Claude Code向けの`CLAUDE.md`と`.claude/skills/`をCodex向けの構成に移行。
+- 通常の実行方法を`uv run python`とし、`code/run.ps1`は制御ポリシーのあるWindows用に保持。
+- `qa_capture.py`はWindows以外では利用条件を表示して終了し、`--help`は全OSで利用可能にした。
 
 ---
 
