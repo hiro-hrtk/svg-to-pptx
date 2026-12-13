@@ -3,6 +3,11 @@
 ## [Unreleased]
 
 ### Added
+- `code/global_skill.py`: ローカル参照方式のグローバルスキルをsetup/update/statusで管理。
+  コード・規約の正本はローカルに保持し、入口・参照設定・起動プログラムだけを配置する(ADR-027)。
+- `code/global_skill_runner.py`: 別プロジェクトからローカル環境で変換・入力検証等を呼び出すランナー。
+  buildの相対入力と既定出力は呼び出し元を基準とする。
+- `tests/test_global_skill.py`と`docs/GLOBAL_SKILL.md`に配置・更新・移動後の再登録・外部からの実変換の検証と操作手順を追加。
 - `code/validate_svg.py`: LLM生成SVGの入力契約を検証するCLIとJSON診断を追加。
   `build_pptx.py --validation-profile generated`で不可視文字・非対応要素等をPPTX生成前に拒否する(ADR-023)。
   全面画像・文字分割は確認用の警告として扱い、既存入力の既定変換は維持。
@@ -60,6 +65,9 @@
   インタプリタを直接呼び出す方式に切り替えて対処(ADR-020)。
 
 ### Changed
+- `docs/SVG_PROMPT.md`をユーザー提供の推奨プロンプト全文へ更新。表・グラフ・パネルの品質、
+  元画像の数値保持、SVGの実描画確認、画像ごとのSVG/PNG/検証報告を生成ワークフローへ反映。
+  自動検証の対応範囲と生成品質基準の差、Meiryo UIと実行環境のフォント差を補足し、Codex向け手順も更新(ADR-026)。
 - フォント設定の互換名の実際の単位、未使用の設定項目をコメントとADR-025で明記。数値・計算方法は変更しない。
 - Claude Code向けの`CLAUDE.md`と`.claude/skills/`をCodex向けの構成に移行。
 - 通常の実行方法を`uv run python`とし、`code/run.ps1`は制御ポリシーのあるWindows用に保持。

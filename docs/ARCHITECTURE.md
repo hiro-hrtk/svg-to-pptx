@@ -24,6 +24,8 @@ code/
 ├── build_pptx.py      [出力層]     全体パイプライン + PPTX生成 + CLI
 ├── qa_capture.py       [QA層]       PowerPoint COM → PNG出力
 ├── regression_test.py  [回帰テスト] input/test/全件の変換・構造比較
+├── global_skill.py     [配置管理]   グローバルスキルのsetup/update/status
+├── global_skill_runner.py [起動]    ローカル参照・呼び出し元での実行
 ├── run.ps1              [実行ラッパー] venvランチャーblock対策(ADR-020)
 └── config.yaml         [設定]       閾値・フォント・レイアウト定数
 ```
@@ -58,6 +60,8 @@ code/
 - 全面画像・全textが1文字の分割・グラデーション近似は警告。画像の意味や実描画の見た目は自動判定しない。
 - `Issue(severity, code, file, element, message)`を返す。単独CLIの`--json`で同じ診断を機械可読出力できる。
 - 既定の変換は検証を強制しないため、既存のtranslate等の互換性を保つ(ADR-023)。
+- ユーザー推奨プロンプトの品質基準すべてを実装した検証器ではない。
+  元画像との情報・数値照合、全要素/属性の集計、SVGの実描画確認は生成ワークフローで追加実施する(ADR-026)。
 
 ### `mapping.py` — マッピング層
 
@@ -147,6 +151,17 @@ code/
 - `--with-unit-tests`で`tests/`の原則別・入力検証・ランナーテストも実行し、ログと成否をレポートに残す。
 - `tests/test_regression_runner.py`は実際に出力を改変し、失敗の検出と基準保護を検証する。
 - PNGや視覚QAの代替とはしない(ADR-022)。
+
+### グローバルスキルの参照と起動
+
+- `global_skill.py`はローカルリポジトリを検証し、グローバルへSKILL.md・local-project.json・scripts/run.pyだけを配置する。
+- JSONの絶対パスを起点にローカルのコード・規約を読む。グローバルへプロジェクト全体をコピーしない(ADR-027)。
+- updateは入口・ランナー・参照先を更新し、管理対象外の既存スキルは上書きしない。statusで更新要否を確認する。
+- コピーされたランナーは標準ライブラリだけで動き、uvをローカルプロジェクト・ローカル.venvで実行する。
+  入力の相対パスとbuildの既定出力は呼び出し元フォルダを基準にする。
+- エンジンの開発用regressionは引き続きローカルinput/test/を対象とする。
+- 配置・更新のテストは一時フォルダ、実変換テストは別の呼び出し元フォルダを使う。
+  手順と制約は[GLOBAL_SKILL.md](GLOBAL_SKILL.md)を参照。
 
 ### `run.ps1` — 実行ラッパー
 

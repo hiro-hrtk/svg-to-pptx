@@ -27,6 +27,8 @@ SVGを編集可能なPowerPointの図形・コネクタ・テキストボック�
 - `code/build_pptx.py`: パイプライン本体・CLI。
 - `code/qa_capture.py`: Windows PowerPointによるPNG出力。
 - `code/regression_test.py`: `input/test/`全件の変換・構造回帰テスト。
+- `code/global_skill.py`: グローバルスキルのsetup/update/status。
+- `code/global_skill_runner.py`: 配置する起動プログラム。ローカルエンジンの環境で、呼び出し元の入力・出力を扱う。
 - `tests/baselines/`: フォント別のPPTX内部構造・マッピングの比較基準。
 - `code/config.yaml`: フォント・レイアウト・マッピングの設定。
 - `docs/`: 設計・判断記録・変更履歴・QA台帳。
@@ -49,7 +51,14 @@ uv run python code/build_pptx.py --session github-repo-flow \
 SVGを新規生成・再生成する場合は`docs/SVG_PROMPT.md`に従い、
 `uv run python code/validate_svg.py <svg> --json`で診断し、変換時にも
 `--validation-profile generated`を指定する。エラーは入力修正・再生成で解消する。
-全面画像や過剰な分割の警告は内容を確認し、正当な写真等を機械的に拒否しない。
+自動検証だけで推奨プロンプトの全要件を満たすとは判断しない。新規生成では全面imageを使用せず、
+写真・ロゴ・複雑なイラストは必要領域だけクロップする。CSSクラスやグラデーションに依存せず、属性を直接指定する。
+画像からSVGを作る場合は、SVGをPNGにレンダリングし、実際に画像を開いて元画像と比較する。
+問題があれば修正・再レンダリング・再検証する。SVGの検証とPPTXの視覚QAを区別する。
+元画像の計算誤りは勝手に直さず、原値・矛盾・再計算結果・修正案を報告する。
+明らかなレイアウト不備を補正した場合は補正箇所を記録する。
+画像ごとにSVGファイル・確認用PNG・検証結果(要素/属性数、補正、数値矛盾、未検証項目と理由)を出力する。
+SVGソースをチャットへ全文貼り付けず、ファイルとして渡す。原則Meiryo UIを使い、利用できない場合は使用書体と差異を報告する。
 既存SVGは従来の変換を使い、生成規約を理由にtranslate等の対応範囲を狭めない。
 
 Windows + PowerPointでは次も実行し、生成PNGを目視確認する。
@@ -80,6 +89,10 @@ uv run python code/regression_test.py --with-unit-tests
 実データと描画結果で評価する。出典・採否・保留事項は`docs/UPSTREAM_DESIGN.md`を参照する。
 
 ## ドキュメント更新
+
+グローバル利用の配置・更新方法は`docs/GLOBAL_SKILL.md`を参照。
+コード・規約の正本はローカルに置き、グローバルには入口・参照設定・起動プログラムだけを配置する。
+管理プログラムの検証は一時的なskillsフォルダで行い、ユーザーのグローバル配置先をテストで変更しない。
 
 - `code/`の`.py` / `.yaml`を変更したら`docs/CHANGELOG.md`の`[Unreleased]`を更新する。
 - モジュールの追加・責務・データフローを変更したら`docs/ARCHITECTURE.md`を更新する。

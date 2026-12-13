@@ -28,6 +28,17 @@ $svg-to-pptx input/test/github-repo-flow.svg をPPTXに変換して
 
 ## コマンドで変換
 
+他のプロジェクトからも使う場合は[グローバルスキルのセットアップと更新](docs/GLOBAL_SKILL.md)を参照してください。
+ローカルのコード・規約を参照する方式で、セットアップ・更新・状態確認を実行できます。
+
+```sh
+uv run python code/global_skill.py setup
+uv run python code/global_skill.py update
+uv run python code/global_skill.py status
+```
+
+以下は、このリポジトリで直接変換する場合のコマンドです。
+
 ```sh
 uv run python code/build_pptx.py --session github-repo-flow \
   --no-text input/test/github-repo-flow.svg \
@@ -80,6 +91,9 @@ uv run python code/regression_test.py --with-unit-tests
 ## SVGを生成する場合
 
 LLMでSVGを作る際は[生成規約](docs/SVG_PROMPT.md)を使用します。
+ユーザー提供の推奨プロンプト全文と、自動検証の対応範囲・実行環境についての補足を掲載しています。
+元画像の文字・数値・色を確認し、表やグラフの寸法は読み取った数値から計算します。
+生成SVGをPNGにレンダリングして実際に開き、修正・再検証した後にSVG・確認用PNG・検証報告を画像ごとに出力します。
 
 ```sh
 uv run python code/validate_svg.py input/example.svg --json
@@ -88,7 +102,8 @@ uv run python code/build_pptx.py --session example \
 ```
 
 不可視文字・非対応要素などのエラーは変換前に停止します。全面画像や1文字ずつの分割は
-内容を確認する警告とし、それだけでは拒否しません。既存SVGは従来のコマンドで変換できます。
+現行CLIでは警告ですが、新規生成では推奨プロンプトに従って修正・確認します。
+CLIの成功だけでは視覚品質や数値整合性は保証されません。既存SVGは従来のコマンドで変換できます。
 
 ## 設計と制約
 
