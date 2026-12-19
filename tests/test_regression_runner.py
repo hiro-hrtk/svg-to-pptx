@@ -45,14 +45,17 @@ class DetectionTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.folder = Path(self.temporary.name)
-        self.baselines = self.folder / "baselines"
+        self.references = self.folder / "references"
         self.output = self.folder / "output"
         self.assertEqual(self.run_case(update=True)["status"], "UPDATED")
-        self.baseline = self.baselines / self.profile / f"{self.case.name}.json"
-        self.original = self.baseline.read_bytes()
+        self.reference = self.references / self.profile / self.case.name
+        self.reference_pptx = self.reference / f"{self.case.name}_native.pptx"
+        self.reference_mapping = self.reference / f"{self.case.name}_mapping.json"
+        self.original_pptx = self.reference_pptx.read_bytes()
+        self.original_mapping = self.reference_mapping.read_bytes()
 
     def run_case(self, update=False):
-        return regression.run_case(self.case, self.profile, self.baselines, self.output, update)
+        return regression.run_case(self.case, self.profile, self.references, self.output, update)
 
     def mutate_conversion(self, mutation):
         original_run = subprocess.run
@@ -67,7 +70,8 @@ class DetectionTests(unittest.TestCase):
 
     def test_repeated_conversion_passes(self):
         self.assertEqual(self.run_case()["status"], "PASS")
-        self.assertEqual(self.baseline.read_bytes(), self.original)
+        self.assertEqual(self.reference_pptx.read_bytes(), self.original_pptx)
+        self.assertEqual(self.reference_mapping.read_bytes(), self.original_mapping)
 
     def test_position_change_fails_and_writes_diff(self):
         def move_shape(path, _):
@@ -80,9 +84,10 @@ class DetectionTests(unittest.TestCase):
         self.assertEqual(result["status"], "FAIL")
         diff = self.output / self.case.name / "snapshot.diff"
         self.assertIn("a:off", diff.read_text(encoding="utf-8"))
-        self.assertEqual(self.baseline.read_bytes(), self.original)
+        self.assertEqual(self.reference_pptx.read_bytes(), self.original_pptx)
+        self.assertEqual(self.reference_mapping.read_bytes(), self.original_mapping)
 
-    def test_missing_editable_text_cannot_update_baseline(self):
+    def test_missing_editable_text_cannot_update_reference(self):
         def remove_text(path, _):
             presentation = Presentation(path)
             for shape in presentation.slides[0].shapes:
@@ -95,26 +100,28 @@ class DetectionTests(unittest.TestCase):
             result = self.run_case(update=True)
         self.assertEqual(result["status"], "FAIL")
         self.assertIn("編集可能なテキスト", result["error"])
-        self.assertEqual(self.baseline.read_bytes(), self.original)
+        self.assertEqual(self.reference_pptx.read_bytes(), self.original_pptx)
+        self.assertEqual(self.reference_mapping.read_bytes(), self.original_mapping)
 
-    def test_warning_cannot_update_baseline(self):
+    def test_warning_cannot_update_reference(self):
         def warn(_, completed):
             completed.stderr += "[WARN] shape conversion failed\n"
 
         with self.mutate_conversion(warn):
             self.assertEqual(self.run_case(update=True)["status"], "FAIL")
-        self.assertEqual(self.baseline.read_bytes(), self.original)
+        self.assertEqual(self.reference_pptx.read_bytes(), self.original_pptx)
+        self.assertEqual(self.reference_mapping.read_bytes(), self.original_mapping)
 
-    def test_missing_baseline_fails(self):
-        self.baseline.unlink()
+    def test_missing_reference_fails(self):
+        self.reference_pptx.unlink()
         self.assertEqual(self.run_case()["status"], "FAIL")
-        self.assertFalse(self.baseline.exists())
+        self.assertFalse(self.reference_pptx.exists())
 
-    def test_cli_missing_baseline_exits_one_and_reports_failure(self):
+    def test_cli_missing_reference_exits_one_and_reports_failure(self):
         destination = self.folder / "cli-output"
         result = subprocess.run(
             [sys.executable, str(ROOT / "code/regression_test.py"),
-             "--baseline-dir", str(self.folder / "missing"), "--output-dir", str(destination)],
+             "--reference-dir", str(self.folder / "missing"), "--output-dir", str(destination)],
             cwd=ROOT, capture_output=True,
         )
         self.assertEqual(result.returncode, 1)

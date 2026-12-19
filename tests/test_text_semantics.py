@@ -68,6 +68,23 @@ class MappingAndConcatTests(unittest.TestCase):
                 assigned, _ = mapping.build_mapping([background], [text("label")], {}, svg_size=(100, 100))
                 self.assertEqual(assigned["label"], expected)
 
+    def test_filled_circle_and_ellipse_are_text_containers(self):
+        outer = ShapeElem("outer", "rect", w=200, h=120, fill="FFFFFF")
+        for kind in ("circle", "ellipse"):
+            with self.subTest(kind=kind):
+                node = ShapeElem("node", kind, x=60, y=20, w=80, h=80, fill="21B6B2")
+                assigned, contained = mapping.build_mapping(
+                    [outer, node], [text("result", x=100, y=62)], {})
+                self.assertEqual(assigned["result"], "node")
+                self.assertEqual(contained, {"result"})
+
+    def test_unfilled_circle_remains_decorative(self):
+        outer = ShapeElem("outer", "rect", w=200, h=120, fill="FFFFFF")
+        ring = ShapeElem("ring", "circle", x=60, y=20, w=80, h=80)
+        assigned, _ = mapping.build_mapping(
+            [outer, ring], [text("result", x=100, y=62)], {})
+        self.assertEqual(assigned["result"], "outer")
+
 
 class PlacementTests(unittest.TestCase):
     def setUp(self):
@@ -164,8 +181,16 @@ class FontTests(unittest.TestCase):
 
 class NativeOutputTests(unittest.TestCase):
     def test_attribute_fixture_preserves_semantics_and_native_formatting(self):
-        source = ROOT / "input/test/text-attributes.svg"
         with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "attributes.svg"
+            source.write_text('''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 240">
+<rect x="20" y="20" width="200" height="100" fill="#eeeeee"/>
+<text x="40" y="55" font-size="18" fill="#000000">Inside</text>
+<text x="225" y="55" font-size="18" fill="#000000">Nearby</text>
+<text x="40" y="160" font-size="18" fill="#000000">Normal</text>
+<text x="40" y="190" font-size="18" font-weight="bold" fill="#000000">Bold</text>
+<text x="160" y="190" font-size="18" font-weight="bold" fill="#ff0000">Bold red</text>
+</svg>''', encoding="utf-8")
             pptx, mapping_path = build_pptx.build(str(source), str(source), "attributes", Path(directory),
                                                   validation_profile="generated")
             records = json.loads(mapping_path.read_text(encoding="utf-8"))

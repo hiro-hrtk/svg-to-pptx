@@ -405,7 +405,9 @@ def main():
                         help="LLM生成SVGの契約を変換前に検証。省略時は従来の変換")
     args = parser.parse_args()
 
-    output_dir = Path(args.output_dir) if args.output_dir else PROJECT_ROOT / "output" / args.session
+    # スキル利用では添付SVGと成果物を同じ場所で受け渡す。
+    # 開発用回帰テストなど分離が必要な場合だけ--output-dirを明示する。
+    output_dir = Path(args.output_dir) if args.output_dir else Path(args.no_text).resolve().parent
 
     try:
         pptx_path, mapping_path = build(args.no_text, args.text_only, args.session, output_dir,

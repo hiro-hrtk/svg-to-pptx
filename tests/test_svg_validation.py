@@ -128,11 +128,11 @@ class ValidationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_pptx.build(str(shapes), str(text), 'pair', self.folder / 'out', validation_profile='generated')
 
-    def test_legacy_translate_and_existing_sample_remain_convertible(self):
+    def test_legacy_translate_and_new_sample_remain_convertible(self):
         path = self.svg('<g transform="translate(10 20)"><rect width="100" height="60" fill="white"/><text x="20" y="40">Legacy</text></g>')
         pptx, _ = build_pptx.build(str(path), str(path), 'legacy', self.folder / 'out')
         self.assertTrue(pptx.exists())
-        self.assertIn('unsupported-transform', self.codes(ROOT / 'input/test/github-repo-flow.svg'))
+        self.assertEqual(set(), self.codes(ROOT / 'input/test/svg-to-pptx.svg'))
 
     def test_validator_cli_reports_json_and_exit_status(self):
         path = self.svg('<text x="10" y="30" opacity="0">OCR</text>')

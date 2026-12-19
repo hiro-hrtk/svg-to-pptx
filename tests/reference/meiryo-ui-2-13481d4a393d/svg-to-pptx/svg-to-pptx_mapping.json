@@ -1,0 +1,426 @@
+[
+  {
+    "block_id": "block_0",
+    "shape_id": null,
+    "contained": false,
+    "anchor": "start",
+    "left_px": 38.55,
+    "top_px": 4.019999999999996,
+    "font_size_px_final": 70.0,
+    "paragraphs": [
+      "svg-to-pptx：編集可能なスライドの生成"
+    ]
+  },
+  {
+    "block_id": "block_1",
+    "shape_id": "shape_1",
+    "contained": true,
+    "anchor": "middle",
+    "left_px": 836.0,
+    "top_px": 128.43,
+    "font_size_px_final": 33.81,
+    "paragraphs": [
+      "LLMが生成するSVGを中間形式とし、図形と文字をPowerPointのネイティブオブジェクトに変換する"
+    ]
+  },
+  {
+    "block_id": "block_2",
+    "shape_id": "shape_2",
+    "contained": true,
+    "anchor": "start",
+    "left_px": 156.24,
+    "top_px": 247.39999999999998,
+    "font_size_px_final": 42.61,
+    "paragraphs": [
+      "入力"
+    ]
+  },
+  {
+    "block_id": "block_3",
+    "shape_id": "shape_14",
+    "contained": true,
+    "anchor": "middle",
+    "left_px": 385.53,
+    "top_px": 255.51000000000002,
+    "font_size_px_final": 28.41,
+    "paragraphs": [
+      "AI"
+    ]
+  },
+  {
+    "block_id": "block_4",
+    "shape_id": "shape_4",
+    "contained": true,
+    "anchor": "start",
+    "left_px": 448.44,
+    "top_px": 237.26000000000002,
+    "font_size_px_final": 32.47,
+    "paragraphs": [
+      "LLMによる"
+    ]
+  },
+  {
+    "block_id": "block_5",
+    "shape_id": "shape_4",
+    "contained": true,
+    "anchor": "start",
+    "left_px": 448.44,
+    "top_px": 272.75,
+    "font_size_px_final": 33.48,
+    "paragraphs": [
+      "SVG生成"
+    ]
+  },
+  {
+    "block_id": "block_6",
+    "shape_id": "shape_6",
+    "contained": true,
+    "anchor": "start",
+    "left_px": 897.89,
+    "top_px": 245.36,
+    "font_size_px_final": 43.63,
+    "paragraphs": [
+      "変換エンジン"
+    ]
+  },
+  {
+    "block_id": "block_7",
+    "shape_id": "shape_36",
+    "contained": true,
+    "anchor": "middle",
+    "left_px": 1337.32,
+    "top_px": 253.37,
+    "font_size_px_final": 35.87,
+    "paragraphs": [
+      "P"
+    ]
+  },
+  {
+    "block_id": "block_8",
+    "shape_id": "shape_8",
+    "contained": true,
+    "anchor": "start",
+    "left_px": 1402.13,
+    "top_px": 253.48,
+    "font_size_px_final": 32.47,
+    "paragraphs": [
+      "編集可能なPPTX"
+    ]
+  },
+  {
+    "block_id": "block_9",
+    "shape_id": "shape_49",
+    "contained": true,
+    "anchor": "middle",
+    "left_px": 151.68,
+    "top_px": 562.81,
+    "font_size_px_final": 20.24,
+    "paragraphs": [
+      "元画像・スライドデザイン"
+    ]
+  },
+  {
+    "block_id": "block_10",
+    "shape_id": "shape_64",
+    "contained": true,
+    "anchor": "start",
+    "left_px": 340.89,
+    "top_px": 544.5100000000001,
+    "font_size_px_final": 21.31,
+    "paragraphs": [
+      "• 絶対座標・可視テキスト"
+    ]
+  },
+  {
+    "block_id": "block_11",
+    "shape_id": "shape_64",
+    "contained": true,
+    "anchor": "start",
+    "left_px": 340.89,
+    "top_px": 569.3100000000001,
+    "font_size_px_final": 18.81,
+    "paragraphs": [
+      "• 図形はベクター、写真のみ画像"
+    ]
+  },
+  {
+    "block_id": "block_12",
+    "shape_id": "shape_65",
+    "contained": true,
+    "anchor": "middle",
+    "left_px": 748.24,
+    "top_px": 343.74,
+    "font_size_px_final": 23.33,
+    "paragraphs": [
+      "図形・文字",
+      "の分離"
+    ]
+  },
+  {
+    "block_id": "block_13",
+    "shape_id": "shape_65",
+    "contained": true,
+    "anchor": "middle",
+    "left_px": 782.23,
+    "top_px": 434.99,
+    "font_size_px_final": 47.68,
+    "paragraphs": [
+      "T"
+    ]
+  },
+  {
+    "block_id": "block_14",
+    "shape_id": "shape_67",
+    "contained": true,
+    "anchor": "middle",
+    "left_px": 895.35,
+    "top_px": 344.75,
+    "font_size_px_final": 22.32,
+    "paragraphs": [
+      "対応付け・"
+    ]
+  },
+  {
+    "block_id": "block_15",
+    "shape_id": "shape_67",
+    "contained": true,
+    "anchor": "middle",
+    "left_px": 895.35,
+    "top_px": 370.11,
+    "font_size_px_final": 23.33,
+    "paragraphs": [
+      "行結合"
+    ]
+  },
+  {
+    "block_id": "block_16",
+    "shape_id": "shape_69",
+    "contained": true,
+    "anchor": "middle",
+    "left_px": 1050.58,
+    "top_px": 343.74,
+    "font_size_px_final": 23.33,
+    "paragraphs": [
+      "実フォント"
+    ]
+  },
+  {
+    "block_id": "block_17",
+    "shape_id": "shape_69",
+    "contained": true,
+    "anchor": "middle",
+    "left_px": 1050.58,
+    "top_px": 372.13,
+    "font_size_px_final": 21.31,
+    "paragraphs": [
+      "計測・折り返し"
+    ]
+  },
+  {
+    "block_id": "block_18",
+    "shape_id": "shape_69",
+    "contained": true,
+    "anchor": "middle",
+    "left_px": 1050.07,
+    "top_px": 428.90999999999997,
+    "font_size_px_final": 38.55,
+    "paragraphs": [
+      "T"
+    ]
+  },
+  {
+    "block_id": "block_19",
+    "shape_id": "shape_71",
+    "contained": true,
+    "anchor": "middle",
+    "left_px": 1194.14,
+    "top_px": 343.74,
+    "font_size_px_final": 23.33,
+    "paragraphs": [
+      "PPTX",
+      "出力"
+    ]
+  },
+  {
+    "block_id": "block_20",
+    "shape_id": "shape_101",
+    "contained": true,
+    "anchor": "middle",
+    "left_px": 1197.69,
+    "top_px": 450.2,
+    "font_size_px_final": 34.5,
+    "paragraphs": [
+      "P"
+    ]
+  },
+  {
+    "block_id": "block_21",
+    "shape_id": "shape_102",
+    "contained": true,
+    "anchor": "start",
+    "left_px": 744.69,
+    "top_px": 559.7199999999999,
+    "font_size_px_final": 23.33,
+    "paragraphs": [
+      "• 元座標を維持"
+    ]
+  },
+  {
+    "block_id": "block_22",
+    "shape_id": "shape_102",
+    "contained": true,
+    "anchor": "start",
+    "left_px": 968.91,
+    "top_px": 559.7199999999999,
+    "font_size_px_final": 23.33,
+    "paragraphs": [
+      "• 包含判定と近傍判定"
+    ]
+  },
+  {
+    "block_id": "block_23",
+    "shape_id": "shape_110",
+    "contained": true,
+    "anchor": "middle",
+    "left_px": 1471.12,
+    "top_px": 391.39,
+    "font_size_px_final": 28.41,
+    "paragraphs": [
+      "処理の流れ"
+    ]
+  },
+  {
+    "block_id": "block_24",
+    "shape_id": "shape_114",
+    "contained": true,
+    "anchor": "middle",
+    "left_px": 1402.63,
+    "top_px": 464.4,
+    "font_size_px_final": 26.38,
+    "paragraphs": [
+      "処理"
+    ]
+  },
+  {
+    "block_id": "block_25",
+    "shape_id": "shape_125",
+    "contained": true,
+    "anchor": "middle",
+    "left_px": 1570.54,
+    "top_px": 465.41999999999996,
+    "font_size_px_final": 25.36,
+    "paragraphs": [
+      "結果"
+    ]
+  },
+  {
+    "block_id": "block_26",
+    "shape_id": "shape_134",
+    "contained": true,
+    "anchor": "middle",
+    "left_px": 1479.23,
+    "top_px": 558.6999999999999,
+    "font_size_px_final": 24.35,
+    "paragraphs": [
+      "ネイティブ図形・テキスト"
+    ]
+  },
+  {
+    "block_id": "block_27",
+    "shape_id": "shape_142",
+    "contained": true,
+    "anchor": "start",
+    "left_px": 147.11,
+    "top_px": 753.39,
+    "font_size_px_final": 40.58,
+    "paragraphs": [
+      "描画QA"
+    ]
+  },
+  {
+    "block_id": "block_28",
+    "shape_id": "shape_143",
+    "contained": true,
+    "anchor": "start",
+    "left_px": 505.25,
+    "top_px": 743.25,
+    "font_size_px_final": 29.42,
+    "paragraphs": [
+      "変換ロジック／",
+      "生成規約を修正"
+    ]
+  },
+  {
+    "block_id": "block_29",
+    "shape_id": "shape_144",
+    "contained": true,
+    "anchor": "start",
+    "left_px": 943.54,
+    "top_px": 741.23,
+    "font_size_px_final": 29.42,
+    "paragraphs": [
+      "目視・"
+    ]
+  },
+  {
+    "block_id": "block_30",
+    "shape_id": "shape_144",
+    "contained": true,
+    "anchor": "start",
+    "left_px": 943.54,
+    "top_px": 774.6800000000001,
+    "font_size_px_final": 28.41,
+    "paragraphs": [
+      "マッピング照合"
+    ]
+  },
+  {
+    "block_id": "block_31",
+    "shape_id": "shape_163",
+    "contained": true,
+    "anchor": "middle",
+    "left_px": 1274.8,
+    "top_px": 750.34,
+    "font_size_px_final": 43.63,
+    "paragraphs": [
+      "P"
+    ]
+  },
+  {
+    "block_id": "block_32",
+    "shape_id": "shape_145",
+    "contained": true,
+    "anchor": "middle",
+    "left_px": 1502.57,
+    "top_px": 738.18,
+    "font_size_px_final": 31.45,
+    "paragraphs": [
+      "PowerPointで",
+      "PNG描画"
+    ]
+  },
+  {
+    "block_id": "block_33",
+    "shape_id": "shape_135",
+    "contained": false,
+    "anchor": "start",
+    "left_px": 38.55,
+    "top_px": 852.26,
+    "font_size_px_final": 35.0,
+    "paragraphs": [
+      "設計原則：全面ラスタ化や透明OCRを避け、再編集性を優先"
+    ]
+  },
+  {
+    "block_id": "block_34",
+    "shape_id": "shape_135",
+    "contained": false,
+    "anchor": "start",
+    "left_px": 39.57,
+    "top_px": 901.4399999999999,
+    "font_size_px_final": 24.35,
+    "paragraphs": [
+      "※ グラデーション・複雑な曲線は近似変換"
+    ]
+  }
+]

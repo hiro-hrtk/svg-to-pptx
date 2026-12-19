@@ -1,30 +1,65 @@
-"""ローカルプロジェクトを参照するCodexグローバルスキルのセットアップ・更新。"""
+"""ローカルプロジェクトを参照するグローバルSKILL.mdのセットアップ・更新。"""
 from __future__ import annotations
 
 import argparse
 import json
 import os
 from pathlib import Path
-import shlex
-import subprocess
-import sys
 import tempfile
 
-import global_skill_runner as runner
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILL_NAME = "svg-to-pptx"
+MANAGED_BY = "svg-to-pptx.global-skill"
+SCHEMA_VERSION = 2
+MARKER = f"<!-- managed-by: {MANAGED_BY}; schema-version: {SCHEMA_VERSION} -->"
+ROOT_PREFIX = "<!-- local-project: "
+REQUIRED_FILES = (
+    "pyproject.toml",
+    "uv.lock",
+    "AGENTS.md",
+    "docs/SVG_PROMPT.md",
+    ".agents/skills/svg-to-pptx/SKILL.md",
+    "code/global_skill.py",
+    "code/global_skill_runner.py",
+    "code/run.ps1",
+    "code/build_pptx.py",
+    "code/validate_svg.py",
+    "code/qa_capture.py",
+    "code/regression_test.py",
+)
 
 
 def default_skills_dir() -> Path:
     return Path(os.environ.get("CODEX_HOME") or str(Path.home() / ".codex")).expanduser() / "skills"
 
 
-def render_skill(root: Path, destination: Path) -> str:
-    launcher = str(destination / "scripts/run.py")
-    invocation = (subprocess.list2cmdline(["python", launcher]) if os.name == "nt"
-                  else shlex.join(["python3", launcher]))
+def _quote_powershell(value: str) -> str:
+    return "'" + value.replace("'", "''") + "'"
+
+
+def _quote_posix(value: str) -> str:
+    return "'" + value.replace("'", "'\"'\"'") + "'"
+
+
+def render_skill(root: Path) -> str:
+    root = root.resolve()
+    root_text = str(root)
+    runner = str(root / "code/global_skill_runner.py")
+    if os.name == "nt":
+        invocation = (
+            f"& {_quote_powershell(str(root / 'code/run.ps1'))} "
+            f"{_quote_powershell(runner)}"
+        )
+        shell_name = "powershell"
+    else:
+        invocation = (
+            f"uv run --project {_quote_posix(root_text)} --directory \"$PWD\" --locked python "
+            f"{_quote_posix(runner)}"
+        )
+        shell_name = "sh"
     link = lambda name: f"[ローカルの{name}](<{(root / name).as_posix()}>)"
+    root_json = json.dumps(root_text, ensure_ascii=False)
     return f'''---
 name: svg-to-pptx
 description: >
@@ -32,79 +67,94 @@ description: >
   ローカルのsvg-to-pptxエンジンを使い、どのプロジェクトからも変換・生成SVGの検証を実行する。
   SVGの新規生成・再生成を伴う場合は推奨プロンプトと画像による品質検証を適用する。
 ---
+{MARKER}
+{ROOT_PREFIX}{root_json} -->
 
 # SVG → PPTX (ローカル参照)
 
-このスキルは {root.as_posix()} を変換エンジンとして使う。
-入口だけをグローバルに置き、コード・規約は実行時にローカルの最新版を参照する。
+このSKILL.mdだけをグローバルに配置し、プログラム・規約・設定はローカルの
+`{root.as_posix()}`を直接参照する。シンボリックリンクやプログラムのコピーは使用しない。
 
 ## 正本と入力・出力
 
-まず次を実行して参照先とuvを確認し、{link('.agents/skills/svg-to-pptx/SKILL.md')}を読む。
-生成・再生成するときは{link('docs/SVG_PROMPT.md')}を読み、
-環境・設定が必要なら{link('AGENTS.md')}と{link('README.md')}を参照する。
-ローカル参照先がない場合は移動先のcode/global_skill.py updateで再登録する。
-
-```sh
-{invocation} doctor
-```
+最初に{link('.agents/skills/svg-to-pptx/SKILL.md')}を最後まで読む。
+生成・再生成では{link('docs/SVG_PROMPT.md')}も読み、環境・設定は
+{link('AGENTS.md')}と{link('README.md')}を参照する。
+参照先が存在しない場合は、移動先で`code/global_skill.py update`を実行する。
 
 呼び出し元フォルダを入力・出力の基準とし、そのプロジェクトの指示を守る。
-相対入力は呼び出し元から解釈する。入力が未指定なら呼び出し元で候補を調べ、エンジンのテストSVGを勝手に選ばない。
-ローカルスキルのcode/・docs/はエンジン側を指すが、入出力のinput/・output/は呼び出し元に読み替える。
-利用だけのためにエンジンの開発用QA台帳・コードを変更しない。
+相対入力は呼び出し元から解釈する。入力が未指定なら呼び出し元で候補を調べ、
+エンジン同梱のテストSVGを勝手に選ばない。
 
 ## 実行
 
-呼び出し元フォルダから実行する。Python依存はuvがエンジン側のロックと環境で管理する。
-シェルでエンジンへ移動する必要はない。
+呼び出し元フォルダから次のローカルランナーを使う。
 
-```sh
+```{shell_name}
+{invocation} doctor
 {invocation} build --session example --no-text input/example.svg --text-only input/example.svg
 {invocation} validate input/example.svg --json
 ```
 
 単一SVGは両引数に同じパス、ペアはそれぞれのパスを渡す。
-buildの既定出力は呼び出し元のoutput/<session>/。必要なら--output-dirで明示する。
-新規生成は推奨プロンプトに従い、buildに--validation-profile generatedも付ける。
-SVGをPNGにレンダリングして実際に開き、元画像と比較・修正・再検証する。
-画像ごとにSVG・確認用PNG・構造/視覚検証結果と要素数、補正箇所、数値矛盾、未検証項目と理由を報告する。
+buildの既定出力は入力SVGと同じフォルダ。添付SVGを`input/`へ置いた場合、PPTX・マッピングJSON・
+QA画像も`input/`へ返す。開発検証などで分離が必要な場合だけ`--output-dir`を明示する。
+新規生成は`--validation-profile generated`も付け、推奨プロンプトに従ってSVGをPNGへレンダリングし、
+実際に画像を開いて元画像と比較・修正・再検証する。
 PPTX生成は警告・マッピング・編集可能なテキストも確認し、静的検証を視覚QA合格とは扱わない。
 
-Windows + PowerPointのPPTX描画は同じ入口のqa、エンジンの開発検証はregressionサブコマンドを使う。
-regressionはエンジンのinput/test/を対象とする。通常の変換利用で実行する必要はない。
-通常のuv実行が制御ポリシーで使えないWindowsではローカルAGENTS.mdのrun.ps1手順を参照し、入出力は絶対パスで渡す。
+Windows + PowerPointのPPTX描画は`qa`、エンジンの開発検証は`regression`を使う。
+通常の変換利用でregressionを実行したり、エンジン側の開発用QA台帳・コードを変更したりしない。
 '''
 
 
-def _managed_destination(destination: Path) -> None:
-    if destination.is_symlink() or (destination / "scripts").is_symlink():
-        raise ValueError(f"シンボリックリンクの配置先は上書きしません: {destination}")
-    if (destination / "scripts").exists() and not (destination / "scripts").is_dir():
-        raise ValueError(f"scriptsがフォルダではありません: {destination}")
-    for name in ("SKILL.md", "local-project.json", "scripts/run.py"):
-        if (destination / name).is_symlink():
-            raise ValueError(f"リンクされた管理ファイルは上書きしません: {destination / name}")
-        if (destination / name).exists() and not (destination / name).is_file():
-            raise ValueError(f"管理ファイルの位置にフォルダがあります: {destination / name}")
-    config = json.loads((destination / "local-project.json").read_text(encoding="utf-8"))
-    if not isinstance(config, dict) or config.get("managed_by") != runner.MANAGED_BY or config.get("schema_version") != 1:
-        raise ValueError(f"このプログラムの管理対象外です: {destination}")
-
-
 def _source(root: Path) -> None:
-    missing = [name for name in runner.REQUIRED_FILES if not (root / name).is_file()]
+    missing = [name for name in REQUIRED_FILES if not (root / name).is_file()]
     if missing:
         raise ValueError(f"参照先の必須ファイルがありません: {root} ({', '.join(missing)})")
 
 
-def _contents(root: Path, destination: Path) -> dict[str, str]:
-    return {
-        "local-project.json": json.dumps({"schema_version": 1, "managed_by": runner.MANAGED_BY,
-                                           "project_root": str(root)}, ensure_ascii=False, indent=2) + "\n",
-        "SKILL.md": render_skill(root, destination),
-        "scripts/run.py": (root / "code/global_skill_runner.py").read_text(encoding="utf-8"),
-    }
+def _read_v2_root(skill: Path) -> Path:
+    if skill.is_symlink() or not skill.is_file():
+        raise ValueError(f"管理対象の通常ファイルではありません: {skill}")
+    content = skill.read_text(encoding="utf-8")
+    if MARKER not in content:
+        raise ValueError(f"このプログラムの管理対象外です: {skill}")
+    for line in content.splitlines():
+        if line.startswith(ROOT_PREFIX) and line.endswith(" -->"):
+            value = json.loads(line[len(ROOT_PREFIX):-4])
+            if isinstance(value, str) and Path(value).is_absolute():
+                return Path(value)
+    raise ValueError(f"ローカル参照先を読み取れません: {skill}")
+
+
+def _legacy_root(destination: Path) -> Path | None:
+    binding = destination / "local-project.json"
+    if binding.is_symlink() or not binding.is_file():
+        return None
+    config = json.loads(binding.read_text(encoding="utf-8"))
+    if not isinstance(config, dict) or config.get("managed_by") != MANAGED_BY or config.get("schema_version") != 1:
+        return None
+    location = config.get("project_root")
+    if not isinstance(location, str) or not Path(location).is_absolute():
+        raise ValueError(f"旧形式のローカル参照先が不正です: {binding}")
+    skill = destination / "SKILL.md"
+    launcher = destination / "scripts/run.py"
+    if skill.is_symlink() or launcher.is_symlink() or not skill.is_file() or not launcher.is_file():
+        raise ValueError(f"旧形式の管理ファイルが不完全です: {destination}")
+    return Path(location)
+
+
+def _managed_destination(destination: Path) -> tuple[Path, bool]:
+    if destination.is_symlink() or not destination.is_dir():
+        raise ValueError(f"管理対象の通常フォルダではありません: {destination}")
+    try:
+        return _read_v2_root(destination / "SKILL.md"), False
+    except (OSError, ValueError, json.JSONDecodeError):
+        legacy = _legacy_root(destination)
+        if legacy is not None:
+            return legacy, True
+        raise ValueError(f"このプログラムの管理対象外です: {destination}")
 
 
 def _write(path: Path, content: str) -> None:
@@ -122,38 +172,60 @@ def _write(path: Path, content: str) -> None:
             temporary.unlink(missing_ok=True)
 
 
+def _remove_legacy_files(destination: Path) -> None:
+    (destination / "local-project.json").unlink(missing_ok=True)
+    (destination / "scripts/run.py").unlink(missing_ok=True)
+    scripts = destination / "scripts"
+    if scripts.is_dir() and not any(scripts.iterdir()):
+        scripts.rmdir()
+
+
 def install(action: str, root: Path, skills_dir: Path, *, dry_run=False) -> dict:
     if action not in ("setup", "update"):
         raise ValueError(f"不明な管理操作: {action}")
     root = root.expanduser().resolve()
     destination = skills_dir.expanduser().resolve() / SKILL_NAME
     _source(root)
+    legacy = False
     if destination.exists() or destination.is_symlink():
         try:
-            _managed_destination(destination)
-        except (OSError, ValueError) as exc:
+            _, legacy = _managed_destination(destination)
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
             raise ValueError(f"既存スキルを上書きしません: {destination} ({exc})") from exc
     elif action == "update":
         raise ValueError(f"未セットアップです。先にsetupを実行してください: {destination}")
-    contents = _contents(root, destination)
     if not dry_run:
-        for name, content in contents.items():
-            _write(destination / name, content)
-    return {"action": action, "dry_run": dry_run, "destination": str(destination),
-            "project_root": str(root), "files": list(contents)}
+        _write(destination / "SKILL.md", render_skill(root))
+        if legacy:
+            _remove_legacy_files(destination)
+    return {
+        "action": action,
+        "dry_run": dry_run,
+        "destination": str(destination),
+        "project_root": str(root),
+        "files": ["SKILL.md"],
+        "migrated_legacy": legacy,
+    }
 
 
 def status(skills_dir: Path) -> dict:
     destination = skills_dir.expanduser().resolve() / SKILL_NAME
     if not destination.exists() and not destination.is_symlink():
         return {"installed": False, "destination": str(destination)}
-    _managed_destination(destination)
-    root = runner.project_root(destination / "local-project.json")
-    contents = _contents(root, destination)
-    changed = [name for name, content in contents.items()
-               if not (destination / name).is_file() or (destination / name).read_text(encoding="utf-8") != content]
-    return {"installed": True, "destination": str(destination), "project_root": str(root),
-            "update_required": bool(changed), "outdated_files": changed}
+    root, legacy = _managed_destination(destination)
+    root = root.resolve()
+    _source(root)
+    expected = render_skill(root)
+    skill = destination / "SKILL.md"
+    changed = legacy or skill.read_text(encoding="utf-8") != expected
+    return {
+        "installed": True,
+        "destination": str(destination),
+        "project_root": str(root),
+        "update_required": changed,
+        "outdated_files": ["SKILL.md"] if changed else [],
+        "legacy_format": legacy,
+    }
 
 
 def main() -> int:
@@ -166,11 +238,11 @@ def main() -> int:
     try:
         result = status(args.skills_dir) if args.action == "status" else install(
             args.action, args.project_root, args.skills_dir, dry_run=args.dry_run)
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
         parser.exit(1, f"{exc}\n")
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return int(args.action == "status" and not result["installed"])
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())

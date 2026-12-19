@@ -11,13 +11,16 @@ __pycache__/
 # uv / venv
 .venv/
 
-# 変換パイプラインの出力(build_pptx.py / qa_capture.py で再生成可能なため追跡しない)
-output/
+# 開発用の回帰テスト成果物(利用者向け成果物は入力SVGと同じ場所へ返す)
+.artifacts/
 
 # input/ 直下は既定で除外し、テスト用SVGを置く input/test/ だけ追跡する。
 # (本番向けの入力を input/ 直下に置く運用のため、それらはリポジトリに含めない)
 input/*
 !input/test/
+input/test/*_native.pptx
+input/test/*_mapping.json
+input/test/*_qa_slide*.png
 
 # OS / エディタ
 .DS_Store

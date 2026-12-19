@@ -193,7 +193,7 @@ SVGのPNGレンダリングと実際の画像確認、画像ごとのSVG/PNG/検
 1. `build_pptx.py` でPPTXを生成
 2. `qa_capture.py` でPowerPoint COM経由でスライドをPNGエクスポート
 3. PNGを視覚確認し、問題箇所を特定
-4. `output/<session>/*_mapping.json`(テキスト→図形のマッピング表)と突き合わせて原因を特定
+4. 入力SVGと同じフォルダの`<session>_mapping.json`(テキスト→図形のマッピング表)と突き合わせて原因を特定
 5. 該当モジュールを修正し、1に戻る
 
 ## 既知の制約・今後の検討事項
@@ -234,6 +234,7 @@ SVGのPNGレンダリングと実際の画像確認、画像ごとのSVG/PNG/検
 ## 関連ファイル
 
 - `input/test/` — テスト用サンプルSVG群
-- `output/<session>/` — 変換出力(PPTX・マッピングJSON・QA用PNG)
+- `input/` — 利用者の入力SVGと変換出力(PPTX・マッピングJSON・QA用PNG)
+- `.artifacts/regression/` — 開発用回帰テスト成果物
 - `docs/` — 設計ドキュメント一式
 - `REF/` — 消失前に復旧できた旧ドキュメント(履歴参照用)
