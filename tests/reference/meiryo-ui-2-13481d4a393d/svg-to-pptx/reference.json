@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "case": "svg-to-pptx",
+  "source": "input/test/svg-to-pptx.svg",
+  "font_profile": "meiryo-ui-2-13481d4a393d",
+  "created": "2026-12-19",
+  "environment": "Windows + PowerPoint",
+  "validation_profile": "generated",
+  "validation_issues": 0,
+  "svg_counts": {
+    "elements": 208,
+    "text": 39,
+    "image": 0,
+    "path": 20,
+    "circle": 14,
+    "transform": 0,
+    "forbidden": 0
+  },
+  "visual_qa": "passed",
+  "notes": "PowerPointでPNG描画し、アイコン、文字、矢印、円・曲線、色、重なりに意図しない欠け・はみ出しがないことを目視確認。"
+}

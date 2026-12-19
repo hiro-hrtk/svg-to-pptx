@@ -7,8 +7,9 @@ PNG貼り付けではなく、PPTXで完全に編集可能なスライドを生�
 
 実行は `uv run python code/build_pptx.py ...`。
 Windowsでvenvランチャーがアプリケーション制御ポリシーによりブロックされる場合のみ
-`code/run.ps1`を使う(ADR-020)。Codex向けの操作規約は`AGENTS.md`、
-変換スキルは`.agents/skills/svg-to-pptx/SKILL.md`に配置する(ADR-021)。
+`code/run.ps1`を使う(ADR-020)。操作規約は`AGENTS.md`、変換スキルの正本は
+`.agents/skills/svg-to-pptx/SKILL.md`に配置する。Claude Code用の
+`.claude/skills/svg-to-pptx/SKILL.md`は正本を参照する薄い検出入口とする(ADR-021、ADR-028)。
 
 ---
 
@@ -141,24 +142,28 @@ code/
 
 ### `regression_test.py` — 自動回帰テスト
 
-- `input/test/`の単一SVG・ペアSVGを列挙し、既存の変換CLIを子プロセスで実行する。
+- `input/test/`の単一SVG・ペアSVGを列挙し、`generated`入力検証付きで変換CLIを子プロセス実行する。
 - 変換警告・エラーと入力/JSON/PPTX間の文字欠落を検出する。
-- PPTXの`ppt/`内のXML・リレーションシップと画像ハッシュ、およびマッピングJSONを比較する。
+- PPTXの`ppt/`内のXML・リレーションシップと画像ハッシュ、およびマッピングJSONを
+  目視確認済みの正本PPTX・JSONと比較する。
   保存時刻を含むZIPメタデータ・`docProps/`は比較対象外。
-- `tests/baselines/<font-profile>/`を比較基準とする。フォントファイルのハッシュとindexで環境を分ける。
-- `output/regression/`にPPTX・ログ・実データ・差分・全ケースのレポートを残す。
-  基準未登録を含め、失敗があれば終了コード1。基準更新は明示的な`--update-baselines`のみ。
+- `tests/reference/<font-profile>/<case>/`のPPTXとマッピングJSONを比較正本とする。
+  フォントファイルのハッシュとindexで環境を分け、QA PNGと確認記録も同じケースに置く。
+- `.artifacts/regression/`にPPTX・ログ・実データ・差分・全ケースのレポートを残す。
+  正本未登録を含め、失敗があれば終了コード1。正本更新は明示的な`--update-references`のみ。
 - `--with-unit-tests`で`tests/`の原則別・入力検証・ランナーテストも実行し、ログと成否をレポートに残す。
 - `tests/test_regression_runner.py`は実際に出力を改変し、失敗の検出と基準保護を検証する。
 - PNGや視覚QAの代替とはしない(ADR-022)。
 
 ### グローバルスキルの参照と起動
 
-- `global_skill.py`はローカルリポジトリを検証し、グローバルへSKILL.md・local-project.json・scripts/run.pyだけを配置する。
-- JSONの絶対パスを起点にローカルのコード・規約を読む。グローバルへプロジェクト全体をコピーしない(ADR-027)。
-- updateは入口・ランナー・参照先を更新し、管理対象外の既存スキルは上書きしない。statusで更新要否を確認する。
-- コピーされたランナーは標準ライブラリだけで動き、uvをローカルプロジェクト・ローカル.venvで実行する。
-  入力の相対パスとbuildの既定出力は呼び出し元フォルダを基準にする。
+- `global_skill.py`はローカルリポジトリを検証し、グローバルへ絶対パスを埋め込んだSKILL.mdだけを配置する。
+- コード・規約・設定・ランナーはローカルに保持し、シンボリックリンクやプログラムのコピーを使わない(ADR-027)。
+- updateはSKILL.mdの参照先を更新し、管理対象外の既存スキルは上書きしない。statusで更新要否を確認する。
+- ローカルの`global_skill_runner.py`は同じPythonプロセスで各CLIを実行する。入力は呼び出し元基準、
+  buildの既定出力は入力SVGと同じフォルダにする。
+- WindowsではSmart App Control等にブロックされるvenvランチャーを試さず、最初から`run.ps1`で実行する。
+  macOS / Linuxでは`uv run`を使う。
 - エンジンの開発用regressionは引き続きローカルinput/test/を対象とする。
 - 配置・更新のテストは一時フォルダ、実変換テストは別の呼び出し元フォルダを使う。
   手順と制約は[GLOBAL_SKILL.md](GLOBAL_SKILL.md)を参照。

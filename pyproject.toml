@@ -3,6 +3,7 @@ name = "svg-to-pptx"
 version = "0.1.0"
 description = "Convert SVG diagrams into editable PowerPoint shapes and text"
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "pillow>=12.3.0",

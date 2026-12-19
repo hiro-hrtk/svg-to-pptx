@@ -1,4 +1,4 @@
-"""input/test/の全SVGを変換し、PPTX内部構造とマッピングを基準と比較する。"""
+"""input/test/の全SVGを変換し、PPTX内部構造とマッピングを確認済み正本と比較する。"""
 from __future__ import annotations
 
 import argparse
@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 from xml.etree import ElementTree as ET
@@ -67,7 +68,7 @@ def normalize(text: str) -> str:
 
 
 def validate_output(case: Case, pptx_path: Path, mapping_path: Path) -> None:
-    """基準更新時にも、入力テキスト欠落や空の出力を受け入れない。"""
+    """正本更新時にも、入力テキスト欠落や空の出力を受け入れない。"""
     records = json.loads(mapping_path.read_text(encoding="utf-8"))
     source_lines = []
     for node in ET.parse(case.text).iter():
@@ -118,19 +119,22 @@ def json_text(value: object) -> str:
     return json.dumps(value, ensure_ascii=False, indent=2) + "\n"
 
 
-def run_case(case: Case, profile: str, baseline_dir: Path, output_dir: Path, update: bool) -> dict:
+def run_case(case: Case, profile: str, reference_dir: Path, output_dir: Path, update: bool) -> dict:
     destination = output_dir / case.name
     destination.mkdir(parents=True, exist_ok=True)
-    baseline = baseline_dir / profile / f"{case.name}.json"
+    reference = reference_dir / profile / case.name
+    reference_pptx = reference / f"{case.name}_native.pptx"
+    reference_mapping = reference / f"{case.name}_mapping.json"
     diff_path = destination / "snapshot.diff"
-    for name in ("snapshot.diff", "actual.json", f"{case.name}_native.pptx", f"{case.name}_mapping.json"):
+    for name in ("snapshot.diff", "expected.json", "actual.json",
+                 f"{case.name}_native.pptx", f"{case.name}_mapping.json"):
         (destination / name).unlink(missing_ok=True)
-    result = {"case": case.name, "baseline": str(baseline), "output": str(destination)}
+    result = {"case": case.name, "reference": str(reference_pptx), "output": str(destination)}
     try:
         completed = subprocess.run(
             [sys.executable, str(ROOT / "code/build_pptx.py"), "--session", case.name,
              "--no-text", str(case.shapes), "--text-only", str(case.text),
-             "--output-dir", str(destination)],
+             "--output-dir", str(destination), "--validation-profile", "generated"],
             cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=120,
             env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         )
@@ -144,20 +148,25 @@ def run_case(case: Case, profile: str, baseline_dir: Path, output_dir: Path, upd
         actual_text = json_text(actual)
         (destination / "actual.json").write_text(actual_text, encoding="utf-8")
         if update:
-            baseline.parent.mkdir(parents=True, exist_ok=True)
-            baseline.write_text(actual_text, encoding="utf-8")
+            reference.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(pptx_path, reference_pptx)
+            shutil.copy2(mapping_path, reference_mapping)
             result["status"] = "UPDATED"
-        elif not baseline.is_file():
-            raise ValueError("基準がありません。生成PPTXを確認し、--update-baselinesで基準を登録してください")
+        elif not reference_pptx.is_file() or not reference_mapping.is_file():
+            raise ValueError("参照PPTXまたはマッピングがありません。生成物を確認し、"
+                             "--update-referencesで正本を登録してください")
         else:
-            expected = json.loads(baseline.read_text(encoding="utf-8"))
+            validate_output(case, reference_pptx, reference_mapping)
+            expected = make_snapshot(case, reference_pptx, reference_mapping)
+            expected_text = json_text(expected)
+            (destination / "expected.json").write_text(expected_text, encoding="utf-8")
             if expected != actual:
                 diff = difflib.unified_diff(
-                    json_text(expected).splitlines(keepends=True), actual_text.splitlines(keepends=True),
-                    fromfile=str(baseline), tofile=str(destination / "actual.json"),
+                    expected_text.splitlines(keepends=True), actual_text.splitlines(keepends=True),
+                    fromfile=str(reference_pptx), tofile=str(destination / "actual.json"),
                 )
                 diff_path.write_text("".join(diff), encoding="utf-8")
-                raise ValueError(f"基準との差分があります: {diff_path}")
+                raise ValueError(f"正本との差分があります: {diff_path}")
             result["status"] = "PASS"
     except Exception as exc:
         # 1ケースの破損で残りのケースとレポート生成を中断しない。
@@ -168,9 +177,10 @@ def run_case(case: Case, profile: str, baseline_dir: Path, output_dir: Path, upd
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", help="対象セッション名。省略時はinput/test/の全SVG")
-    parser.add_argument("--update-baselines", action="store_true", help="出力確認後、現在の結果を基準として保存")
-    parser.add_argument("--baseline-dir", type=Path, default=ROOT / "tests/baselines")
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "output/regression")
+    parser.add_argument("--update-references", action="store_true",
+                        help="出力確認後、現在のPPTXとマッピングを比較正本として保存")
+    parser.add_argument("--reference-dir", type=Path, default=ROOT / "tests/reference")
+    parser.add_argument("--output-dir", type=Path, default=ROOT / ".artifacts/regression")
     parser.add_argument("--with-unit-tests", action="store_true", help="設計原則・入力検証・ランナー自身のテストも実行")
     args = parser.parse_args()
     try:
@@ -183,7 +193,7 @@ def main() -> int:
     except (OSError, ValueError) as exc:
         parser.exit(1, f"{exc}\n")
     output_dir = args.output_dir.resolve()
-    baseline_dir = args.baseline_dir.resolve()
+    reference_dir = args.reference_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
     unit_tests = None
     if args.with_unit_tests:
@@ -201,7 +211,7 @@ def main() -> int:
         log_path = output_dir / "unit-tests.log"
         log_path.write_text(log, encoding="utf-8")
         unit_tests["log"] = str(log_path)
-    results = [run_case(case, profile, baseline_dir, output_dir, args.update_baselines) for case in cases]
+    results = [run_case(case, profile, reference_dir, output_dir, args.update_references) for case in cases]
     report = {
         "font_profile": profile,
         "environment": {"platform": sys.platform, "python": sys.version.split()[0],

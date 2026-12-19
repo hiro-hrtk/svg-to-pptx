@@ -2,7 +2,7 @@
 
 Windows専用(COM依存)。
 使い方:
-    uv run python code/qa_capture.py output/<session>/<file>.pptx
+    uv run python code/qa_capture.py input/<file>.pptx
 """
 from __future__ import annotations
 

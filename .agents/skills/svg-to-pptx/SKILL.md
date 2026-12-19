@@ -10,7 +10,7 @@ description: >
 
 プロジェクトルートの`AGENTS.md`と`README.md`に従う。
 固定のユーザー名・絶対パスは使わず、このスキルを含むGitリポジトリのルートで実行する。
-以下の`code/`・`input/`・`docs/`・`output/`はすべてルート相対。
+以下の`code/`・`input/`・`docs/`はすべてルート相対。
 
 ## 入力とセッション
 
@@ -54,8 +54,11 @@ Windowsでvenvランチャーがアプリ制御ポリシーによりブロック
 
 生成物:
 
-- `output/<session>/<session>_native.pptx`
-- `output/<session>/<session>_mapping.json`
+- `<入力SVGと同じフォルダ>/<session>_native.pptx`
+- `<入力SVGと同じフォルダ>/<session>_mapping.json`
+
+アプリ添付物は`input/`へ置き、成果物も同じ`input/`へ返す。通常利用では`output/`フォルダを作らない。
+開発検証などで入力と成果物を分離する必要がある場合だけ`--output-dir`を明示する。
 
 警告を読み、JSONにテキストが記録されていることと、PPTX内に編集可能な図形・文字があることを確認する。
 変換処理は一部要素の配置に失敗しても警告だけで終了するため、終了コードのみで成功としない。
@@ -66,7 +69,7 @@ Windowsでvenvランチャーがアプリ制御ポリシーによりブロック
 Windows + PowerPointが利用できる場合:
 
 ```sh
-uv run python code/qa_capture.py output/<session>/<session>_native.pptx
+uv run python code/qa_capture.py input/<session>_native.pptx
 ```
 
 生成された`<session>_native_qa_slide1.png`を画像表示ツールで開き、

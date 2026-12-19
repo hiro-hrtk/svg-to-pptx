@@ -1,4 +1,4 @@
-# svg-to-pptx — Codexプロジェクトガイド
+# svg-to-pptx — Codex / Claude Codeプロジェクトガイド
 
 SVGを編集可能なPowerPointの図形・コネクタ・テキストボックスに変換するPythonプロジェクト。
 日本語で応答する。概要と操作方法は [README.md](README.md)、設計は
@@ -18,7 +18,8 @@ SVGを編集可能なPowerPointの図形・コネクタ・テキストボック�
 
 ## 構成
 
-- `.agents/skills/svg-to-pptx/SKILL.md`: Codex用のプロジェクトスキル。
+- `.agents/skills/svg-to-pptx/SKILL.md`: エージェント共通のプロジェクトスキル正本。
+- `.claude/skills/svg-to-pptx/SKILL.md`: Claude Code用の検出入口。共通スキルを参照する。
 - `code/svg_elements.py`: SVGパース。
 - `code/validate_svg.py`: 生成SVGの入力契約検証(エラーと要確認の警告を区別)。
 - `code/mapping.py`: テキストとコンテナ図形の対応付け。
@@ -28,20 +29,21 @@ SVGを編集可能なPowerPointの図形・コネクタ・テキストボック�
 - `code/qa_capture.py`: Windows PowerPointによるPNG出力。
 - `code/regression_test.py`: `input/test/`全件の変換・構造回帰テスト。
 - `code/global_skill.py`: グローバルスキルのsetup/update/status。
-- `code/global_skill_runner.py`: 配置する起動プログラム。ローカルエンジンの環境で、呼び出し元の入力・出力を扱う。
-- `tests/baselines/`: フォント別のPPTX内部構造・マッピングの比較基準。
+- `code/global_skill_runner.py`: ローカルに置く起動プログラム。グローバルSKILL.mdから参照し、呼び出し元の入力・出力を扱う。
+- `tests/reference/`: フォント別の目視確認済みPPTX・マッピング・QA PNG比較正本。
 - `code/config.yaml`: フォント・レイアウト・マッピングの設定。
 - `docs/`: 設計・判断記録・変更履歴・QA台帳。
 - `input/test/`: Git追跡対象のサンプルSVG。直下にフラットに置く。
 - `input/`直下: 利用者の入力。Git管理対象外。
-- `output/<session>/`: 再生成可能なPPTX・マッピングJSON・QA PNG。Git管理対象外。
+- 入力SVGと同じフォルダ: 利用者向けのPPTX・マッピングJSON・QA PNG。添付物は`input/`で入出力する。
+- `.artifacts/regression/`: 開発用回帰テストの再生成可能な成果物。Git管理対象外。
 
 ## 変換・検証
 
 ```sh
-uv run python code/build_pptx.py --session github-repo-flow \
-  --no-text input/test/github-repo-flow.svg \
-  --text-only input/test/github-repo-flow.svg
+uv run python code/build_pptx.py --session svg-to-pptx \
+  --no-text input/test/svg-to-pptx.svg \
+  --text-only input/test/svg-to-pptx.svg
 ```
 
 単一SVGは両引数に同じパスを渡す。ペア形式は`*_no_text.svg`と`*_text_only.svg`を指定する。
@@ -64,7 +66,7 @@ SVGソースをチャットへ全文貼り付けず、ファイルとして渡�
 Windows + PowerPointでは次も実行し、生成PNGを目視確認する。
 
 ```sh
-uv run python code/qa_capture.py output/github-repo-flow/github-repo-flow_native.pptx
+uv run python code/qa_capture.py input/test/svg-to-pptx_native.pptx
 ```
 
 macOSなど自動PNG出力が使えない環境では、PPTX生成・構造検証と視覚QAを区別する。
@@ -80,9 +82,9 @@ uv run python code/regression_test.py --with-unit-tests
 ```
 
 `input/test/`のSVGはすべてテスト用入力として扱う。単一SVGとペア形式を自動検出する。
-警告・文字欠落・基準差分・基準未登録は失敗とし、`output/regression/`のレポートと差分を確認する。
-意図した変更の場合だけPPTXと差分を確認して`--update-baselines`で基準を更新する。
-テストを通す目的で無条件に基準を上書きしない。詳細は`docs/TEST_CASES.md`を参照。
+警告・文字欠落・正本PPTXとの差分・正本未登録は失敗とし、`.artifacts/regression/`のレポートと差分を確認する。
+意図した変更の場合だけ生成PPTXを目視確認して`--update-references`で正本PPTXとJSONを更新する。
+テストを通す目的で無条件に正本を上書きしない。詳細は`docs/TEST_CASES.md`を参照。
 このコマンドは設計原則・入力検証・ランナー自身のテストも実行する。
 テストのみの実行は`uv run python -m unittest discover -s tests -v`。
 文字結合時はcontained・アンカー・サイズ・ウェイト・色を保つ。経験的な閾値は境界テストの合格だけで妥当とみなさず、
@@ -91,7 +93,7 @@ uv run python code/regression_test.py --with-unit-tests
 ## ドキュメント更新
 
 グローバル利用の配置・更新方法は`docs/GLOBAL_SKILL.md`を参照。
-コード・規約の正本はローカルに置き、グローバルには入口・参照設定・起動プログラムだけを配置する。
+コード・規約・起動プログラムの正本はローカルに置き、グローバルには絶対パスを埋め込んだSKILL.mdだけを配置する。
 管理プログラムの検証は一時的なskillsフォルダで行い、ユーザーのグローバル配置先をテストで変更しない。
 
 - `code/`の`.py` / `.yaml`を変更したら`docs/CHANGELOG.md`の`[Unreleased]`を更新する。

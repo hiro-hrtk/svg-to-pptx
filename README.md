@@ -1,7 +1,8 @@
 # svg-to-pptx
 
 SVGの図を、編集可能なPowerPointの図形・コネクタ・テキストボックスに変換します。
-[hiro-hrtk/svg-to-pptx](https://github.com/hiro-hrtk/svg-to-pptx)を元に、Codex向けのプロジェクト構成とmacOSでの変換に対応させています。
+[hiro-hrtk/svg-to-pptx](https://github.com/hiro-hrtk/svg-to-pptx)を元に、Windows / macOSと
+Codex / Claude Codeの両方で使える構成にしています。
 
 ## セットアップ
 
@@ -19,12 +20,25 @@ PPTXの生成にPowerPointは必要ありません。
 このフォルダをCodexで開き、例えば次のように依頼します。
 
 ```text
-$svg-to-pptx input/test/github-repo-flow.svg をPPTXに変換して
+$svg-to-pptx input/test/svg-to-pptx.svg をPPTXに変換して
 ```
 
 プロジェクトルールは[AGENTS.md](AGENTS.md)、変換スキルは
 [.agents/skills/svg-to-pptx/SKILL.md](.agents/skills/svg-to-pptx/SKILL.md)です。
 スキルが一覧に表示されない場合はプロジェクトを開き直してください。
+
+## Claude Codeで使う
+
+このフォルダをClaude Codeで開き、同様に依頼できます。
+
+```text
+/svg-to-pptx input/test/svg-to-pptx.svg をPPTXに変換して
+```
+
+Claude Codeは`AGENTS.md`をプロジェクト指示として利用でき、
+[.claude/skills/svg-to-pptx/SKILL.md](.claude/skills/svg-to-pptx/SKILL.md)から
+共通の変換手順を読み込みます。グローバルに使う場合は
+`uv run python code/global_skill.py setup --skills-dir ~/.claude/skills`で登録できます。
 
 ## コマンドで変換
 
@@ -40,18 +54,19 @@ uv run python code/global_skill.py status
 以下は、このリポジトリで直接変換する場合のコマンドです。
 
 ```sh
-uv run python code/build_pptx.py --session github-repo-flow \
-  --no-text input/test/github-repo-flow.svg \
-  --text-only input/test/github-repo-flow.svg
+uv run python code/build_pptx.py --session svg-to-pptx \
+  --no-text input/test/svg-to-pptx.svg \
+  --text-only input/test/svg-to-pptx.svg
 ```
 
 単一SVGは両方の引数に同じファイルを指定します。図形と文字が別々のSVGなら、それぞれを指定します。
-自分のSVGは`input/`直下に置けます。`input/test/`以外の入力と`output/`はGit管理対象外です。
+自分のSVGやアプリの添付ファイルは`input/`直下に置きます。`input/test/`以外はGit管理対象外です。
+変換結果も入力SVGと同じフォルダへ返るため、通常利用では`output/`フォルダを作りません。
 
 出力は次の2ファイルです。
 
-- `output/github-repo-flow/github-repo-flow_native.pptx`
-- `output/github-repo-flow/github-repo-flow_mapping.json`
+- `input/test/svg-to-pptx_native.pptx`
+- `input/test/svg-to-pptx_mapping.json`
 
 ## フォントと視覚確認
 
@@ -63,7 +78,7 @@ OSや閲覧アプリのフォント環境により、配置に差が出る場合
 Windows + PowerPointではPNGを自動出力できます。
 
 ```sh
-uv run python code/qa_capture.py output/github-repo-flow/github-repo-flow_native.pptx
+uv run python code/qa_capture.py input/test/svg-to-pptx_native.pptx
 ```
 
 macOSのPNG自動出力には対応していません。生成PPTXをKeynoteやPowerPointで開き、
@@ -80,11 +95,11 @@ uv run python code/regression_test.py --with-unit-tests
 
 設計原則・入力検証のテストと、SVG全件の構造比較を実行します。
 変換時の警告、文字欠落、図形の座標・色・書式、テキストの改行・サイズ、マッピングの変化を検出します。
-結果は`output/regression/report.json`、差分は各ケースの`snapshot.diff`に保存されます。
+結果は`.artifacts/regression/report.json`、差分は各ケースの`snapshot.diff`に保存されます。
 失敗時は終了コード1を返します。生成PPTXも各ケースのフォルダに残ります。
 
-現在の基準はこのMacのHiragino Sans用です。新しいSVGの追加や別フォントでの実行時は、
-生成PPTXを確認して基準を登録します。意図した出力変更で基準を更新する手順も
+現在の比較正本はWindowsのMeiryo UIで目視確認したPPTXです。別フォントでの実行時は、
+生成PPTXを確認してフォント別の正本を登録します。意図した出力変更で正本を更新する手順も
 [テスト手順](docs/TEST_CASES.md#自動回帰テスト)にまとめています。
 この検証はPPTX内部構造の比較です。アプリでの表示や重なりを確認する視覚QAは別途必要です。
 
@@ -112,6 +127,10 @@ CLIの成功だけでは視覚品質や数値整合性は保証されません�
 - [設計判断の記録](docs/DECISIONS.md)
 - [変更履歴](docs/CHANGELOG.md)
 - [クローン側の設計知識の採否と反映範囲](docs/UPSTREAM_DESIGN.md)
+
+## ライセンス
+
+[MIT License](LICENSE)
 
 `transform`は`translate`のみ対応しています。`scale`・`rotate`・`matrix`、`use`・`symbol`・
 `clipPath`・`mask`などは未対応で、元の見た目を完全には再現できません。
